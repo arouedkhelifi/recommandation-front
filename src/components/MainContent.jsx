@@ -1,9 +1,8 @@
-// src/MainContent.js
 import { useState } from "react";
 import AnalyzeContent from "./AnalyzeContent";
 import FeedbackForm from "./FeedbackForm";
 
-export default function MainContent() {
+export default function MainContent({ results, loading, error, analyzeCode, analyzeFile }) {
   const [activeTab, setActiveTab] = useState("analyze");
 
   return (
@@ -18,7 +17,7 @@ export default function MainContent() {
             className={`nav-link ${activeTab === "analyze" ? "active" : ""}`}
             onClick={() => setActiveTab("analyze")}
           >
-            <span className="oi oi-magnifying-glass"></span> Analyze
+            🔍 Analyze
           </button>
         </li>
         <li className="nav-item">
@@ -26,11 +25,22 @@ export default function MainContent() {
             className={`nav-link ${activeTab === "feedback" ? "active" : ""}`}
             onClick={() => setActiveTab("feedback")}
           >
-            <span className="oi oi-comment-square"></span> Give Feedback
+            💬 Give Feedback
           </button>
         </li>
       </ul>
-      {activeTab === "analyze" ? <AnalyzeContent /> : <FeedbackForm />}
+      
+      {activeTab === "analyze" ? (
+        <AnalyzeContent 
+          results={results}
+          loading={loading}
+          error={error}
+          analyzeCode={analyzeCode}
+          analyzeFile={analyzeFile}
+        />
+      ) : (
+        <FeedbackForm />
+      )}
     </div>
   );
 }

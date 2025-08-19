@@ -9,7 +9,8 @@ class RagService {
     this.endpoints = {
       analyze: '/analyze',
       upload: '/upload',
-      health: '/health'
+      health: '/health',
+      history: '/history'
     };
   }
 
@@ -73,7 +74,31 @@ class RagService {
       throw error;
     }
   }
+
+  async getHistory() {
+    const response = await this.client.get(this.endpoints.history);
+    return await response.data;
+  }
+
+  // Get specific history item
+  async getHistoryItem(sessionId) {
+    const response = await this.client.get(`${this.endpoints.history}/${sessionId}`);
+    return await response.data;
+  }
+
+  // Delete history item
+  async deleteHistoryItem(sessionId) {
+    const response = await this.client.delete(`${this.endpoints.history}/${sessionId}`);
+    return await response.data;
+  }
+
+  // Clear all history
+  async clearHistory(){
+    const response = await this.client.delete(this.endpoints.history);
+    return await response.data;
+  }
 }
+
 
 // Create and export the singleton instance
 const ragService = new RagService();

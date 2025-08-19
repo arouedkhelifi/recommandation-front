@@ -1,18 +1,23 @@
 import { useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { parseRecommendations } from "../utils/parseRecommendations";
+import LoadingOverlay from "./LoadingOverlay";
 import RecommendationTabs from "./RecommendationTabs";
-import useCodeAnalysis from "../hook/useCodeAnalysis";
-  
-export default function AnalyzeContent() {
+
+export default function AnalyzeContent({
+  results,
+  loading,
+  error,
+  analyzeCode,
+  analyzeFile,
+}) {
   const fileInput = useRef();
-const { results, error, analyzeCode, analyzeFile, clearResults } = useCodeAnalysis();
 
   // State variables for form inputs
-  const [codeText, setCodeText] = useState('');
+  const [codeText, setCodeText] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
-  const [language, setLanguage] = useState('English');
+  const [language, setLanguage] = useState("English");
 
-  // State for loading and response data
-  const [loading, setLoading] = useState(false);
   const [responseData, setResponseData] = useState(null);
 
   const [activeTab, setActiveTab] = useState("performance");
@@ -34,35 +39,39 @@ const { results, error, analyzeCode, analyzeFile, clearResults } = useCodeAnalys
 
   // Handle analyze button click
   const handleAnalyze = async () => {
-    console.log("selectedFile",selectedFile)
     if (!selectedFile && !codeText) {
       alert("Please upload a file or paste your code.");
       return;
     }
 
-    setLoading(true);
-
     try {
-console.log("codeText",typeof codeText);
+      let data;
 
-      const data = await analyzeCode(codeText,selectedFile,language)
+      if (selectedFile) {
+        data = await analyzeFile(selectedFile, language);
+      } else if (codeText && codeText.trim()) {
+        data = await analyzeCode(codeText, "code_snippet.txt", language);
+      }
+
       setResponseData(data);
     } catch (error) {
+      console.error("Analysis error:", error);
       alert("Failed to analyze code: " + error.message);
-    } finally {
-      setLoading(false);
     }
   };
 
   return (
     <div className="row">
+      <LoadingOverlay loading={loading} message="Analyzing your code..." />
       {/* Left: Upload & Code Input */}
       <div className="col-md-3">
         <div className="card mb-3">
           <div className="card-body">
             {/* File Upload */}
             <div className="mb-2">
-              <label className="form-label fw-bold">Upload your code file</label>
+              <label className="form-label fw-bold">
+                Upload your code file
+              </label>
               <input
                 type="file"
                 className="form-control"
@@ -107,13 +116,16 @@ console.log("codeText",typeof codeText);
               <button
                 className="btn btn-outline-secondary flex-grow-1"
                 onClick={() => {
-                  setCodeText('');
+                  setCodeText("");
                   setSelectedFile(null);
                   if (fileInput.current) fileInput.current.value = null;
                   setResponseData(null);
                 }}
               >
-                <span role="img" aria-label="clear">✏️</span> Clear All
+                <span role="img" aria-label="clear">
+                  ✏️
+                </span>{" "}
+                Clear All
               </button>
             </div>
           </div>
@@ -123,31 +135,67 @@ console.log("codeText",typeof codeText);
       <div className="col-md-9">
         <div className="card">
           <div className="card-body">
-            <RecommendationTabs activeTab={activeTab} setActiveTab={setActiveTab} />
+            <RecommendationTabs
+              activeTab={activeTab}
+              setActiveTab={setActiveTab}
+            />
             <div className="mt-3">
-              {/* Show results if available */}
               {responseData ? (
                 <div>
-                  <h4>Recommendations</h4>
-                  <pre style={{ whiteSpace: 'pre-wrap' }}>
-                    {JSON.stringify(responseData.recommendations, null, 2)}
-                  </pre>
-                  <h4>Metrics</h4>
-                  <pre style={{ whiteSpace: 'pre-wrap' }}>
-                    {JSON.stringify(responseData.metrics, null, 2)}
-                  </pre>
-                  <h4>Download PDF</h4>
-                  <a
-                    href={responseData.pdf_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Download Recommendations PDF
-                  </a>
+                  {(() => {
+                    const categorized = parseRecommendations(
+                      responseData.recommendations
+                    );
+
+                    const getCurrentTabContent = () => {
+                      switch (activeTab) {
+                        case "performance":
+                          return categorized.performance;
+                        case "efficiency":
+                          return categorized.efficiency;
+                        case "greenit":
+                          return categorized.greenit;
+                        case "design":
+                          return categorized.design;
+                        case "summary":
+                          return `${
+                            categorized.summary
+                          }\n\n### Code Metrics\n${JSON.stringify(
+                            responseData.metrics,
+                            null,
+                            2
+                          )}`;
+                        default:
+                          return categorized.performance;
+                      }
+                    };
+
+                    return (
+                      <div>
+                        <div
+                          style={{
+                            whiteSpace: "pre-wrap",
+                            fontFamily: "monospace",
+                            backgroundColor: "#f8f9fa",
+                            padding: "1rem",
+                            borderRadius: "0.375rem",
+                            border: "1px solid #dee2e6",
+                          }}
+                        >
+                          <ReactMarkdown>
+                            {getCurrentTabContent() ||
+                              "No recommendations found for this category."}
+                          </ReactMarkdown>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : (
                 <div className="alert alert-info">
-                  {loading ? "Analyzing your code..." : "Please analyze your code to see recommendations."}
+                  {loading
+                    ? "Analyzing your code..."
+                    : "Please analyze your code to see recommendations."}
                 </div>
               )}
             </div>

@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Environment variables with fallbacks
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://127.0.0.1:8000';
-const API_TIMEOUT = process.env.REACT_APP_API_TIMEOUT || 30000; // 30 seconds
+const API_TIMEOUT = process.env.REACT_APP_API_TIMEOUT || 60000 * 60; // 60 minutes
 
 /**
  * Singleton Axios HTTP client configured for the API gateway
