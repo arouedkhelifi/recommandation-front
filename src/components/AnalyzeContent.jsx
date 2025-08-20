@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { parseRecommendations } from "../utils/parseRecommendations";
 import LoadingOverlay from "./LoadingOverlay";
+import PDFDownloadButton from "./PDFDownloadButton";
 import RecommendationTabs from "./RecommendationTabs";
+import SummarySection from "./SummarySection";
 
 export default function AnalyzeContent({
   results,
@@ -141,55 +143,58 @@ export default function AnalyzeContent({
             />
             <div className="mt-3">
               {responseData ? (
-                <div>
-                  {(() => {
-                    const categorized = parseRecommendations(
-                      responseData.recommendations
-                    );
+                <div id="analysis-content">
+                  {/* Conditional rendering based on active tab */}
+                  {activeTab === "summary" && (
+                    <SummarySection responseData={responseData} />
+                  )}
 
-                    const getCurrentTabContent = () => {
-                      switch (activeTab) {
-                        case "performance":
-                          return categorized.performance;
-                        case "efficiency":
-                          return categorized.efficiency;
-                        case "greenit":
-                          return categorized.greenit;
-                        case "design":
-                          return categorized.design;
-                        case "summary":
-                          return `${
-                            categorized.summary
-                          }\n\n### Code Metrics\n${JSON.stringify(
-                            responseData.metrics,
-                            null,
-                            2
-                          )}`;
-                        default:
-                          return categorized.performance;
-                      }
-                    };
+                  {activeTab !== "summary" && (
+                    <div
+                      style={{
+                        whiteSpace: "pre-wrap",
+                        fontFamily: "system-ui",
+                        backgroundColor: "#f8f9fa",
+                        padding: "1rem",
+                        borderRadius: "0.375rem",
+                        border: "1px solid #dee2e6",
+                      }}
+                    >
+                      <ReactMarkdown
+                        components={{
+                          strong: ({ children }) => (
+                            <strong className="fw-bold text-warning">
+                              {children}
+                            </strong>
+                          ),
+                          p: ({ children }) => (
+                            <p className="mb-2">{children}</p>
+                          ),
+                          code: ({ children }) => (
+                            <code className="bg-light px-1 rounded">
+                              {children}
+                            </code>
+                          ),
+                        }}
+                      >
+                        {(() => {
+                          const categorized = parseRecommendations(
+                            responseData.recommendations
+                          );
+                          const content = {
+                            performance: categorized.performance,
+                            efficiency: categorized.efficiency,
+                            greenit: categorized.greenit,
+                            design: categorized.design,
+                          }[activeTab];
 
-                    return (
-                      <div>
-                        <div
-                          style={{
-                            whiteSpace: "pre-wrap",
-                            fontFamily: "monospace",
-                            backgroundColor: "#f8f9fa",
-                            padding: "1rem",
-                            borderRadius: "0.375rem",
-                            border: "1px solid #dee2e6",
-                          }}
-                        >
-                          <ReactMarkdown>
-                            {getCurrentTabContent() ||
-                              "No recommendations found for this category."}
-                          </ReactMarkdown>
-                        </div>
-                      </div>
-                    );
-                  })()}
+                          return (
+                            content || `No ${activeTab} recommendations found.`
+                          );
+                        })()}
+                      </ReactMarkdown>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="alert alert-info">
@@ -198,6 +203,11 @@ export default function AnalyzeContent({
                     : "Please analyze your code to see recommendations."}
                 </div>
               )}
+              <PDFDownloadButton
+                responseData={responseData}
+                type="detailed"
+                filename={`analysis-${Date.now()}.pdf`}
+              />
             </div>
           </div>
         </div>

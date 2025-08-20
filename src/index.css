@@ -1,1 +1,15 @@
 .text-orange { color: #ff7900 !important; }
+/* Add to your CSS file */
+.summary-charts .card {
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  border: none;
+}
+
+.summary-charts .display-4 {
+  font-weight: bold;
+}
+
+.summary-section .table th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+}
