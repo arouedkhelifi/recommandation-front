@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import { parseRecommendations } from "../utils/parseRecommendations";
 import LoadingOverlay from "./LoadingOverlay";
@@ -19,8 +19,6 @@ export default function AnalyzeContent({
   const [codeText, setCodeText] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
   const [language, setLanguage] = useState("English");
-
-  const [responseData, setResponseData] = useState(null);
 
   const [activeTab, setActiveTab] = useState("performance");
 
@@ -47,20 +45,30 @@ export default function AnalyzeContent({
     }
 
     try {
-      let data;
-
       if (selectedFile) {
-        data = await analyzeFile(selectedFile, language);
+        await analyzeFile(selectedFile, language);
       } else if (codeText && codeText.trim()) {
-        data = await analyzeCode(codeText, "code_snippet.txt", language);
+        await analyzeCode(codeText, "pasted code", language);
       }
-
-      setResponseData(data);
+      
+      // No need to set responseData - the results will be updated via props
     } catch (error) {
       console.error("Analysis error:", error);
       alert("Failed to analyze code: " + error.message);
     }
   };
+
+  // Add a clear function
+  const handleClear = () => {
+    setCodeText("");
+    setSelectedFile(null);
+    if (fileInput.current) fileInput.current.value = null;
+  };
+
+  // Log when results prop changes
+  useEffect(() => {
+    console.log("AnalyzeContent - results prop changed:", results);
+  }, [results]);
 
   return (
     <div className="row">
@@ -117,12 +125,7 @@ export default function AnalyzeContent({
               </button>
               <button
                 className="btn btn-outline-secondary flex-grow-1"
-                onClick={() => {
-                  setCodeText("");
-                  setSelectedFile(null);
-                  if (fileInput.current) fileInput.current.value = null;
-                  setResponseData(null);
-                }}
+                onClick={handleClear}
               >
                 <span role="img" aria-label="clear">
                   ✏️
@@ -142,11 +145,11 @@ export default function AnalyzeContent({
               setActiveTab={setActiveTab}
             />
             <div className="mt-3">
-              {responseData ? (
+              {results ? (
                 <div id="analysis-content">
                   {/* Conditional rendering based on active tab */}
                   {activeTab === "summary" && (
-                    <SummarySection responseData={responseData} />
+                    <SummarySection responseData={results} />
                   )}
 
                   {activeTab !== "summary" && (
@@ -179,7 +182,7 @@ export default function AnalyzeContent({
                       >
                         {(() => {
                           const categorized = parseRecommendations(
-                            responseData.recommendations
+                            results.recommendations
                           );
                           const content = {
                             performance: categorized.performance,
@@ -204,7 +207,7 @@ export default function AnalyzeContent({
                 </div>
               )}
               <PDFDownloadButton
-                responseData={responseData}
+                responseData={results}
                 type="detailed"
                 filename={`analysis-${Date.now()}.pdf`}
               />

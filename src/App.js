@@ -7,6 +7,7 @@ import useCodeAnalysis from './hook/useCodeAnalysis';
 function App() {
   const [mode, setMode] = useState("dark");
   const [darkMode, setDarkMode] = useState(true);
+  const [currentView, setCurrentView] = useState('analysis'); // 'analysis' or 'history'
   
   // Use the updated hook
   const {
@@ -32,6 +33,7 @@ function App() {
   const handleHistoryItemClick = async (sessionId) => {
     try {
       await loadHistoryItem(sessionId);
+      setCurrentView('analysis'); // Switch to analysis view to show the loaded item
     } catch (error) {
       console.error('Failed to load history item:', error);
       alert('Failed to load history item: ' + error.message);
@@ -51,6 +53,7 @@ function App() {
 
   const handleNewAnalysis = () => {
     clearResults();
+    setCurrentView('analysis');
   };
 
   const handleClearAllHistory = async () => {
@@ -88,18 +91,47 @@ function App() {
             onClearAllHistory={handleClearAllHistory}
           />
           <div className="col py-3">
-            <MainContent 
-              results={results}
-              loading={loading}
-              error={error}
-              analyzeCode={analyzeCode}
-              analyzeFile={analyzeFile}
-            />
+            {currentView === 'analysis' ? (
+              <MainContent 
+                results={results}
+                loading={loading}
+                error={error}
+                analyzeCode={analyzeCode}
+                analyzeFile={analyzeFile}
+              />
+            ) : (
+              <div className="container mt-4">
+                <h2>Analysis History</h2>
+                {historyLoading ? (
+                  <p>Loading history...</p>
+                ) : history.length === 0 ? (
+                  <p>No history items found.</p>
+                ) : (
+                  <div className="list-group">
+                    {history.map(item => (
+                      <div 
+                        key={item.id} 
+                        className="list-group-item list-group-item-action"
+                        onClick={() => handleHistoryItemClick(item.id)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <div className="d-flex w-100 justify-content-between">
+                          <h5 className="mb-1">{item.filename}</h5>
+                          <small>{new Date(item.timestamp).toLocaleString()}</small>
+                        </div>
+                        <p className="mb-1">{item.code_preview}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
     </>
   );
 }
+
 
 export default App;

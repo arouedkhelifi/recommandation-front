@@ -41,7 +41,8 @@ class RagService {
       const response = await this.client.post(this.endpoints.analyze, {
         code,
         filename,
-        target_language: targetLanguage
+        target_language: targetLanguage,
+        save_to_history: true  // Explicitly set this to true
       });
       return response.data;
     } catch (error) {
@@ -62,6 +63,7 @@ class RagService {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('target_language', targetLanguage);
+      // Note: The save_to_history flag is already set in app.py for uploads
       
       const response = await this.client.post(this.endpoints.upload, formData, {
         headers: {
@@ -76,29 +78,48 @@ class RagService {
   }
 
   async getHistory() {
-    const response = await this.client.get(this.endpoints.history);
-    return await response.data;
+    try {
+      const response = await this.client.get(this.endpoints.history);
+      return response.data;
+    } catch (error) {
+      console.error('Failed to get history:', error);
+      throw error;
+    }
   }
 
   // Get specific history item
   async getHistoryItem(sessionId) {
-    const response = await this.client.get(`${this.endpoints.history}/${sessionId}`);
-    return await response.data;
+    try {
+      const response = await this.client.get(`${this.endpoints.history}/${sessionId}`);
+      return response.data;
+    } catch (error) {
+      console.error(`Failed to get history item ${sessionId}:`, error);
+      throw error;
+    }
   }
 
   // Delete history item
   async deleteHistoryItem(sessionId) {
-    const response = await this.client.delete(`${this.endpoints.history}/${sessionId}`);
-    return await response.data;
+    try {
+      const response = await this.client.delete(`${this.endpoints.history}/${sessionId}`);
+      return response.data;
+    } catch (error) {
+      console.error(`Failed to delete history item ${sessionId}:`, error);
+      throw error;
+    }
   }
 
   // Clear all history
-  async clearHistory(){
-    const response = await this.client.delete(this.endpoints.history);
-    return await response.data;
+  async clearHistory() {
+    try {
+      const response = await this.client.delete(this.endpoints.history);
+      return response.data;
+    } catch (error) {
+      console.error('Failed to clear history:', error);
+      throw error;
+    }
   }
 }
-
 
 // Create and export the singleton instance
 const ragService = new RagService();
